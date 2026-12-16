@@ -1,5 +1,13 @@
 # Journal des correctifs
 
+# 1 Compte administrateur par défaut (admin / admin) - Élevée
+
+Le compte `admin / admin`, indiqué dans le README, permettait de se connecter facilement comme administrateur.
+
+Dans `database.js`, le mot de passe fixe est remplacé par `process.env.ADMIN_PASSWORD`. SQLite met aussi à jour le compte existant; Docker reçoit le secret depuis `.env`.
+
+Ainsi, le mot de passe connu ne fonctionne plus et le secret n'est pas inscrit dans le code. Les mots de passe restent toutefois stockés en clair : ce point est à corriger séparément.
+
 ## Faille 3 : base SQLite versionnée dans le dépôt (Moyenne)
 
 **Problème** : l'audit a trouvé `data/minimarket.db`, avec les comptes, dans le dépôt qu'on lui avait fourni.
@@ -27,14 +35,6 @@
 
 **Pourquoi « par IP » et pas 5 tentatives au total**
 - C'est le comportement par défaut de `express-rate-limit` : l'option `keyGenerator` vaut `req.ip`, donc chaque adresse IP a son propre compteur.
-
-# 1 Compte administrateur par défaut (admin / admin) - Élevée
-
-Le compte `admin / admin`, indiqué dans le README, permettait de se connecter facilement comme administrateur.
-
-Dans `database.js`, le mot de passe fixe est remplacé par `process.env.ADMIN_PASSWORD`. SQLite met aussi à jour le compte existant; Docker reçoit le secret depuis `.env`.
-
-Ainsi, le mot de passe connu ne fonctionne plus et le secret n'est pas inscrit dans le code. Les mots de passe restent toutefois stockés en clair : ce point est à corriger séparément.
 
 
 # 5 CSRF : aucun jeton sur les actions POST - Moyenne
