@@ -27,3 +27,18 @@
 
 **Pourquoi « par IP » et pas 5 tentatives au total**
 - C'est le comportement par défaut de `express-rate-limit` : l'option `keyGenerator` vaut `req.ip`, donc chaque adresse IP a son propre compteur.
+
+## Faille 2 : mots de passe stockés en clair (élevé)
+
+**Problème** : les mots de passe des utilisateurs étaient enregistrés tels quels dans la base de données. Une fuite du fichier SQLite exposait donc les mots de passe.
+
+**Cause** : l'inscription enregistrait directement le mot de passe reçu, et la connexion le comparait en clair à la valeur stockée.
+
+**Correction**
+1. Ajout de `bcryptjs` pour hacher les mots de passe avec 10 tours (`SALT_ROUNDS = 10`).
+2. À l'inscription, le mot de passe est haché avant son insertion dans la base.
+3. Les comptes de démonstration sont créés avec des hachages bcrypt.
+4. À la connexion, bcrypt vérifie le mot de passe fourni avec le hachage enregistré.
+5. Les anciens comptes encore en clair sont migrés après une connexion réussie : le mot de passe est alors remplacé par son hachage. Les autres comptes seront migrés à leur prochaine connexion réussie.
+
+**Vérification** : test d'intégration sur une base SQLite temporaire : les comptes de démonstration et les nouveaux comptes ont des hachages bcrypt, la connexion fonctionne, et un ancien mot de passe en clair est haché après une connexion réussie.
