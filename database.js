@@ -28,12 +28,21 @@ db.serialize(() => {
     db.run("INSERT OR IGNORE INTO utilisateurs (identifiant, mot_de_passe, role) VALUES ('admin', 'admin', 'admin')");
 
     // Compte utilisateur de test (test / test)
-    db.run("INSERT OR IGNORE INTO utilisateurs (identifiant, mot_de_passe, role) VALUES ('test', 'test', 'user')");
+    db.run(
+        "INSERT OR IGNORE INTO utilisateurs (identifiant, mot_de_passe, role) VALUES (?, ?, ?)",
+        ['test', bcrypt.hashSync('test', 10), 'user']
+    );
 
     // Comptes auteurs des annonces d'exemple
-    db.run("INSERT OR IGNORE INTO utilisateurs (identifiant, mot_de_passe, role) VALUES ('mael', 'mael', 'user')");
-    db.run("INSERT OR IGNORE INTO utilisateurs (identifiant, mot_de_passe, role) VALUES ('rod', 'rod', 'user')");
-
+    db.run(
+        "INSERT OR IGNORE INTO utilisateurs (identifiant, mot_de_passe, role) VALUES (?, ?, ?)",
+        ['mael', bcrypt.hashSync('mael', 10), 'user']
+    );
+    db.run(
+        "INSERT OR IGNORE INTO utilisateurs (identifiant, mot_de_passe, role) VALUES (?, ?, ?)",
+        ['rod', bcrypt.hashSync('rod', 10), 'user']
+    );
+    
     // Annonces d'exemple : ajoutées seulement si la table est vide
     db.run(`
         INSERT INTO annonces (titre, description, prix, utilisateur_id)
