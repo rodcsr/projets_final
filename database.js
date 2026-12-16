@@ -1,4 +1,5 @@
 const sqlite3 = require('sqlite3').verbose();
+const bcrypt = require('bcryptjs');
 
 const adminPassword = process.env.ADMIN_PASSWORD;
 
@@ -30,23 +31,32 @@ db.serialize(() => {
         )
     `);
 
-    // Compte admin par défaut (admin / admin)
+    // Compte admin initialisé avec un mot de passe fourni par l'environnement
     db.run(
         `INSERT INTO utilisateurs (identifiant, mot_de_passe, role)
         VALUES ('admin', ?, 'admin')
         ON CONFLICT(identifiant) DO UPDATE SET
         mot_de_passe = excluded.mot_de_passe,
         role = 'admin'`,
-        [adminPassword]
+        [bcrypt.hashSync(adminPassword, 10)]
     );
 
     // Compte utilisateur de test (test / test)
-    db.run("INSERT OR IGNORE INTO utilisateurs (identifiant, mot_de_passe, role) VALUES ('test', 'test', 'user')");
+    db.run(
+        "INSERT OR IGNORE INTO utilisateurs (identifiant, mot_de_passe, role) VALUES (?, ?, ?)",
+        ['test', bcrypt.hashSync('test', 10), 'user']
+    );
 
     // Comptes auteurs des annonces d'exemple
-    db.run("INSERT OR IGNORE INTO utilisateurs (identifiant, mot_de_passe, role) VALUES ('mael', 'mael', 'user')");
-    db.run("INSERT OR IGNORE INTO utilisateurs (identifiant, mot_de_passe, role) VALUES ('rod', 'rod', 'user')");
-
+    db.run(
+        "INSERT OR IGNORE INTO utilisateurs (identifiant, mot_de_passe, role) VALUES (?, ?, ?)",
+        ['mael', bcrypt.hashSync('mael', 10), 'user']
+    );
+    db.run(
+        "INSERT OR IGNORE INTO utilisateurs (identifiant, mot_de_passe, role) VALUES (?, ?, ?)",
+        ['rod', bcrypt.hashSync('rod', 10), 'user']
+    );
+    
     // Annonces d'exemple : ajoutées seulement si la table est vide
     db.run(`
         INSERT INTO annonces (titre, description, prix, utilisateur_id)

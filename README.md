@@ -40,6 +40,8 @@ La base de données est créée automatiquement au premier lancement dans `data/
 | Utilisateur (auteur d'une annonce) | `mael` | `mael` |
 | Utilisateur (auteur d'une annonce) | `rod` | `rod` |
 
+Les mots de passe sont stockés sous forme de hachages bcrypt. Les comptes préexistants en clair sont migrés lors de leur prochaine connexion réussie.
+
 Deux annonces d'exemple sont créées automatiquement quand la base est vide.
 
 Le compte administrateur a accès à la page `/admin` (liste des comptes).

@@ -1,8 +1,21 @@
 const express = require("express");
 const router = express.Router();
 const db = require("../database");
+const bcrypt = require("bcryptjs");
 const { rateLimit } = require("express-rate-limit");
 
+const SALT_ROUNDS = 10;
+const BCRYPT_HASH_PATTERN = /^\$2[aby]\$\d{2}\$/;
+
+function createSession(req, res, utilisateur) {
+    req.session.user = {
+        id: utilisateur.id,
+        identifiant: utilisateur.identifiant,
+        role: utilisateur.role
+    };
+
+    res.redirect("/");
+}
 // Anti force brute : 5 tentatives de connexion par IP toutes les 15 minutes
 const loginLimiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutes (1000 ms * 60 s * 15 min)
@@ -25,8 +38,11 @@ router.post("/register", (req, res) => {
     const { identifiant, mot_de_passe } = req.body;
 
     // Champs obligatoires
-    if (!identifiant || !mot_de_passe) {
+    if (typeof identifiant !== "string" || typeof mot_de_passe !== "string" || !identifiant || !mot_de_passe) {
         return res.render("register", { error: "Tous les champs sont obligatoires." });
+    }
+    if (Buffer.byteLength(mot_de_passe, "utf8") > 72) {
+        return res.render("register", { error: "Le mot de passe ne peut pas dépasser 72 octets." });
     }
 
     // Politique de mot de passe : 8 caractères minimum
@@ -34,17 +50,20 @@ router.post("/register", (req, res) => {
         return res.render("register", { error: "Le mot de passe doit faire au moins 8 caractères." });
     }
 
-    // Mot de passe en clair
     const sql = "INSERT INTO utilisateurs (identifiant, mot_de_passe) VALUES (?, ?)";
 
-    db.run(sql, [identifiant, mot_de_passe], (err) => {
-
-        // Identifiant déjà pris
-        if (err) {
-            return res.render("register", { error: "Impossible de créer le compte." });
+    bcrypt.hash(mot_de_passe, SALT_ROUNDS, (hashErr, hash) => {
+        if (hashErr) {
+            console.error("Erreur lors du hachage du mot de passe :", hashErr);
+            return res.status(500).send("Erreur lors de la création du compte");
         }
-        
-        res.redirect("/login");
+        db.run(sql, [identifiant, hash], (err) => {
+            if (err) {
+                return res.render("register", { error: "Impossible de créer le compte." });
+            }
+
+            res.redirect("/login");
+        });
     });
 });
 
@@ -59,8 +78,12 @@ router.post("/login", loginLimiter, (req, res) => {
     const { identifiant, mot_de_passe } = req.body;
 
     // Champs obligatoires
-    if (!identifiant || !mot_de_passe) {
+    if (typeof identifiant !== "string" || typeof mot_de_passe !== "string" || !identifiant || !mot_de_passe) {
         return res.render("login", { error: "Tous les champs sont obligatoires." });
+    }
+
+    if (Buffer.byteLength(mot_de_passe, "utf8") > 72) {
+        return res.render("login", { error: "Le mot de passe ne peut pas dépasser 72 octets." });
     }
 
     const sql = "SELECT * FROM utilisateurs WHERE identifiant = ?";
@@ -72,19 +95,50 @@ router.post("/login", loginLimiter, (req, res) => {
             return res.status(500).send("Erreur lors de la connexion");
         }
 
-        // Vérification du mot de passe
-        if (!utilisateur || mot_de_passe !== utilisateur.mot_de_passe) {
+        if (!utilisateur) {
             return res.render("login", { error: "Identifiant ou mot de passe incorrect." });
         }
 
-        // Session
-        req.session.user = {
-            id: utilisateur.id,
-            identifiant: utilisateur.identifiant,
-            role: utilisateur.role
-        };
+        const storedPassword = utilisateur.mot_de_passe;
 
-        res.redirect("/");
+        if (BCRYPT_HASH_PATTERN.test(storedPassword)) {
+            return bcrypt.compare(mot_de_passe, storedPassword, (compareErr, matches) => {
+                if (compareErr) {
+                    console.error("Erreur lors de la vérification du mot de passe :", compareErr);
+                    return res.status(500).send("Erreur lors de la connexion");
+                }
+
+                if (!matches) {
+                    return res.render("login", { error: "Identifiant ou mot de passe incorrect." });
+                }
+
+                createSession(req, res, utilisateur);
+            });
+        }
+
+        if (mot_de_passe !== storedPassword) {
+            return res.render("login", { error: "Identifiant ou mot de passe incorrect." });
+        }
+
+        bcrypt.hash(mot_de_passe, SALT_ROUNDS, (hashErr, hash) => {
+            if (hashErr) {
+                console.error("Erreur lors du hachage du mot de passe :", hashErr);
+                return res.status(500).send("Erreur lors de la connexion");
+            }
+
+            db.run(
+                "UPDATE utilisateurs SET mot_de_passe = ? WHERE id = ?",
+                [hash, utilisateur.id],
+                (updateErr) => {
+                    if (updateErr) {
+                        console.error("Erreur lors de la mise à jour du mot de passe :", updateErr);
+                        return res.status(500).send("Erreur lors de la connexion");
+                    }
+
+                    createSession(req, res, utilisateur);
+                }
+            );
+        });
     });
 });
 
