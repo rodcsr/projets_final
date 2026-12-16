@@ -1,6 +1,18 @@
 const express = require("express");
 const router = express.Router();
 const db = require("../database");
+const { rateLimit } = require("express-rate-limit");
+
+// Anti force brute : 5 tentatives de connexion par IP toutes les 15 minutes
+const loginLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutes (1000 ms * 60 s * 15 min)
+    limit: 5,
+    handler: (req, res) => {
+        res.status(429).render("login", {
+            error: "Trop de tentatives. Réessayez dans 15 minutes."
+        });
+    }
+});
 
 // Inscription formulaire
 router.get("/register", (req, res) => {
@@ -17,6 +29,11 @@ router.post("/register", (req, res) => {
         return res.render("register", { error: "Tous les champs sont obligatoires." });
     }
 
+    // Politique de mot de passe : 8 caractères minimum
+    if (mot_de_passe.length < 8) {
+        return res.render("register", { error: "Le mot de passe doit faire au moins 8 caractères." });
+    }
+
     // Mot de passe en clair
     const sql = "INSERT INTO utilisateurs (identifiant, mot_de_passe) VALUES (?, ?)";
 
@@ -26,18 +43,18 @@ router.post("/register", (req, res) => {
         if (err) {
             return res.render("register", { error: "Impossible de créer le compte." });
         }
-
+        
         res.redirect("/login");
     });
 });
 
 // Connexion formulaire
-router.get("/login", (req, res) => {
+router.get("/login", loginLimiter, (req, res) => {
     res.render("login", { error: null });
 });
 
 // Connexion
-router.post("/login", (req, res) => {
+router.post("/login", loginLimiter, (req, res) => {
 
     const { identifiant, mot_de_passe } = req.body;
 
