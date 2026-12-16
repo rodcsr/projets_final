@@ -1,6 +1,12 @@
 const sqlite3 = require('sqlite3').verbose();
 const bcrypt = require('bcryptjs');
 
+const adminPassword = process.env.ADMIN_PASSWORD;
+
+if (!adminPassword || adminPassword.length < 32) {
+    throw new Error('ADMIN_PASSWORD doit être défini et contenir au moins 32 caractères.');
+}
+
 const db = new sqlite3.Database('./data/minimarket.db');
 
 db.serialize(() => {
@@ -25,10 +31,14 @@ db.serialize(() => {
         )
     `);
 
-    // Compte admin par défaut (admin / admin)
+    // Compte admin initialisé avec un mot de passe fourni par l'environnement
     db.run(
-        "INSERT OR IGNORE INTO utilisateurs (identifiant, mot_de_passe, role) VALUES (?, ?, ?)",
-        ['admin', bcrypt.hashSync('admin', 10), 'admin']
+        `INSERT INTO utilisateurs (identifiant, mot_de_passe, role)
+        VALUES ('admin', ?, 'admin')
+        ON CONFLICT(identifiant) DO UPDATE SET
+        mot_de_passe = excluded.mot_de_passe,
+        role = 'admin'`,
+        [bcrypt.hashSync(adminPassword, 10)]
     );
 
     // Compte utilisateur de test (test / test)

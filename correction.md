@@ -1,5 +1,13 @@
 # Journal des correctifs
 
+# 1 Compte administrateur par défaut (admin / admin) - Élevée
+
+Le compte `admin / admin`, indiqué dans le README, permettait de se connecter facilement comme administrateur.
+
+Dans `database.js`, le mot de passe fixe est remplacé par `process.env.ADMIN_PASSWORD`. SQLite met aussi à jour le compte existant; Docker reçoit le secret depuis `.env`.
+
+Ainsi, le mot de passe connu ne fonctionne plus et le secret n'est pas inscrit dans le code. Les mots de passe restent toutefois stockés en clair : ce point est à corriger séparément.
+
 ## Faille 3 : base SQLite versionnée dans le dépôt (Moyenne)
 
 **Problème** : l'audit a trouvé `data/minimarket.db`, avec les comptes, dans le dépôt qu'on lui avait fourni.
@@ -28,6 +36,7 @@
 **Pourquoi « par IP » et pas 5 tentatives au total**
 - C'est le comportement par défaut de `express-rate-limit` : l'option `keyGenerator` vaut `req.ip`, donc chaque adresse IP a son propre compteur.
 
+
 ## Faille 2 : mots de passe stockés en clair (élevé)
 
 **Problème** : les mots de passe des utilisateurs étaient enregistrés tels quels dans la base de données. Une fuite du fichier SQLite exposait donc les mots de passe.
@@ -42,3 +51,12 @@
 5. Les anciens comptes encore en clair sont migrés après une connexion réussie : le mot de passe est alors remplacé par son hachage. Les autres comptes seront migrés à leur prochaine connexion réussie.
 
 **Vérification** : test d'intégration sur une base SQLite temporaire : les comptes de démonstration et les nouveaux comptes ont des hachages bcrypt, la connexion fonctionne, et un ancien mot de passe en clair est haché après une connexion réussie.
+
+
+# 5 CSRF : aucun jeton sur les actions POST - Moyenne
+
+Un site tiers pouvait déclencher une action (par exemple publier une annonce) pendant qu'un utilisateur était connecté.
+
+Dans `server.js`, un jeton aléatoire est créé et vérifié pour chaque requête POST. Il est ajouté aux formulaires de connexion, d'inscription, de publication et de déconnexion. Le cookie de session utilise aussi `SameSite=Lax`.
+
+Ainsi, les actions sans jeton valide sont refusées, ce qui réduit le risque qu'un autre site agisse à la place de l'utilisateur.

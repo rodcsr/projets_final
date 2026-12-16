@@ -19,6 +19,7 @@
 
         <!-- Formulaire de connexion -->
         <form action="/login" method="POST">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
             <label for="identifiant">Identifiant :</label><br>
             <input type="text" id="identifiant" name="identifiant" required><br>
