@@ -1,4 +1,5 @@
 const sqlite3 = require('sqlite3').verbose();
+const bcrypt = require('bcryptjs');
 
 const db = new sqlite3.Database('./data/minimarket.db');
 
@@ -25,7 +26,10 @@ db.serialize(() => {
     `);
 
     // Compte admin par défaut (admin / admin)
-    db.run("INSERT OR IGNORE INTO utilisateurs (identifiant, mot_de_passe, role) VALUES ('admin', 'admin', 'admin')");
+    db.run(
+        "INSERT OR IGNORE INTO utilisateurs (identifiant, mot_de_passe, role) VALUES (?, ?, ?)",
+        ['admin', bcrypt.hashSync('admin', 10), 'admin']
+    );
 
     // Compte utilisateur de test (test / test)
     db.run(

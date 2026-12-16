@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 const db = require("../database");
 const bcrypt = require("bcryptjs");
+const { rateLimit } = require("express-rate-limit");
 
 const SALT_ROUNDS = 10;
 const BCRYPT_HASH_PATTERN = /^\$2[aby]\$\d{2}\$/;
@@ -15,6 +16,16 @@ function createSession(req, res, utilisateur) {
 
     res.redirect("/");
 }
+// Anti force brute : 5 tentatives de connexion par IP toutes les 15 minutes
+const loginLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutes (1000 ms * 60 s * 15 min)
+    limit: 5,
+    handler: (req, res) => {
+        res.status(429).render("login", {
+            error: "Trop de tentatives. Réessayez dans 15 minutes."
+        });
+    }
+});
 
 // Inscription formulaire
 router.get("/register", (req, res) => {
@@ -30,19 +41,22 @@ router.post("/register", (req, res) => {
     if (typeof identifiant !== "string" || typeof mot_de_passe !== "string" || !identifiant || !mot_de_passe) {
         return res.render("register", { error: "Tous les champs sont obligatoires." });
     }
-
     if (Buffer.byteLength(mot_de_passe, "utf8") > 72) {
         return res.render("register", { error: "Le mot de passe ne peut pas dépasser 72 octets." });
     }
+
+    // Politique de mot de passe : 8 caractères minimum
+    if (mot_de_passe.length < 8) {
+        return res.render("register", { error: "Le mot de passe doit faire au moins 8 caractères." });
+    }
+
+    const sql = "INSERT INTO utilisateurs (identifiant, mot_de_passe) VALUES (?, ?)";
 
     bcrypt.hash(mot_de_passe, SALT_ROUNDS, (hashErr, hash) => {
         if (hashErr) {
             console.error("Erreur lors du hachage du mot de passe :", hashErr);
             return res.status(500).send("Erreur lors de la création du compte");
         }
-
-        const sql = "INSERT INTO utilisateurs (identifiant, mot_de_passe) VALUES (?, ?)";
-
         db.run(sql, [identifiant, hash], (err) => {
             if (err) {
                 return res.render("register", { error: "Impossible de créer le compte." });
@@ -54,12 +68,12 @@ router.post("/register", (req, res) => {
 });
 
 // Connexion formulaire
-router.get("/login", (req, res) => {
+router.get("/login", loginLimiter, (req, res) => {
     res.render("login", { error: null });
 });
 
 // Connexion
-router.post("/login", (req, res) => {
+router.post("/login", loginLimiter, (req, res) => {
 
     const { identifiant, mot_de_passe } = req.body;
 
