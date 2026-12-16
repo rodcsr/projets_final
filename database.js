@@ -1,5 +1,11 @@
 const sqlite3 = require('sqlite3').verbose();
 
+const adminPassword = process.env.ADMIN_PASSWORD;
+
+if (!adminPassword || adminPassword.length < 32) {
+    throw new Error('ADMIN_PASSWORD doit être défini et contenir au moins 32 caractères.');
+}
+
 const db = new sqlite3.Database('./data/minimarket.db');
 
 db.serialize(() => {
@@ -25,7 +31,14 @@ db.serialize(() => {
     `);
 
     // Compte admin par défaut (admin / admin)
-    db.run("INSERT OR IGNORE INTO utilisateurs (identifiant, mot_de_passe, role) VALUES ('admin', 'admin', 'admin')");
+    db.run(
+        `INSERT INTO utilisateurs (identifiant, mot_de_passe, role)
+        VALUES ('admin', ?, 'admin')
+        ON CONFLICT(identifiant) DO UPDATE SET
+        mot_de_passe = excluded.mot_de_passe,
+        role = 'admin'`,
+        [adminPassword]
+    );
 
     // Compte utilisateur de test (test / test)
     db.run("INSERT OR IGNORE INTO utilisateurs (identifiant, mot_de_passe, role) VALUES ('test', 'test', 'user')");

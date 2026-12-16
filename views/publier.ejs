@@ -14,6 +14,7 @@
 
         <!-- Formulaire de publication -->
         <form action="/publier" method="POST">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
             <label for="titre">Titre :</label><br>
             <input type="text" id="titre" name="titre" required><br>
