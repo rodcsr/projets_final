@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Connexion</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+    <%- include('partials/menu') %>
+
+    <main>
+        <h2>Connexion</h2>
+
+        <!-- Erreur -->
+        <% if (error) { %>
+            <p style="color: red;"><%= error %></p>
+        <% } %>
+
+        <!-- Formulaire de connexion -->
+        <form action="/login" method="POST">
+
+            <label for="identifiant">Identifiant :</label><br>
+            <input type="text" id="identifiant" name="identifiant" required><br>
+
+            <label for="mot_de_passe">Mot de passe :</label><br>
+            <input type="password" id="mot_de_passe" name="mot_de_passe" required><br>
+
+            <button type="submit">Se connecter</button>
+
+        </form>
+
+        <a href="/register">Créer un compte</a>
+    </main>
+
+</body>
+</html>

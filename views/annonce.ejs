@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title><%= annonce.titre %></title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+    <%- include('partials/menu') %>
+
+    <!-- Détail de l'annonce -->
+    <main>
+        <h2><%= annonce.titre %></h2>
+        <p><%= annonce.description %></p>
+        <p><b>Prix :</b> <%= annonce.prix %> €</p>
+        <p><i>Publiée par <%= annonce.auteur %></i></p>
+
+        <a href="/annonces">Retour aux annonces</a>
+    </main>
+
+</body>
+</html>

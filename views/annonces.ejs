@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Les annonces</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+    <%- include('partials/menu') %>
+
+    <main>
+        <h2>Les annonces</h2>
+
+        <!-- Aucune annonce -->
+        <% if (annonces.length === 0) { %>
+            <p>Aucune annonce pour le moment.</p>
+        <% } %>
+
+        <!-- Liste des annonces -->
+        <ul>
+            <% annonces.forEach((annonce) => { %>
+                <li>
+                    <a href="/annonces/<%= annonce.id %>"><%= annonce.titre %></a>
+                    - <%= annonce.prix %> €
+                    (par <%= annonce.auteur %>)
+                </li>
+            <% }) %>
+        </ul>
+    </main>
+
+</body>
+</html>

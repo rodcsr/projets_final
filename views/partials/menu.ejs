@@ -1,0 +1,27 @@
+<!-- Menu -->
+<header>
+    <h1>Le Bazar de Tonton Jacky</h1>
+
+    <!-- Navigation -->
+    <a href="/">Accueil</a> |
+    <a href="/annonces">Les annonces</a> |
+    <% if (user) { %>
+        <a href="/publier">Publier une annonce</a> |
+
+        <!-- Lien admin -->
+        <% if (user.role === 'admin') { %>
+            <a href="/admin">Administration</a> |
+        <% } %>
+
+        Connecté : <%= user.identifiant %>
+
+        <!-- Déconnexion -->
+        <form action="/logout" method="POST" style="display: inline;">
+            <button type="submit">Se déconnecter</button>
+        </form>
+    <% } else { %>
+        <a href="/login">Connexion</a> |
+        <a href="/register">Inscription</a>
+    <% } %>
+    <hr>
+</header>

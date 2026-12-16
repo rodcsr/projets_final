@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Administration</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+    <%- include('partials/menu') %>
+
+    <main>
+        <h2>Administration : liste des comptes</h2>
+
+        <!-- Tableau des comptes -->
+        <table border="1">
+            <tr>
+                <th>Id</th>
+                <th>Identifiant</th>
+                <th>Rôle</th>
+            </tr>
+            <% utilisateurs.forEach((u) => { %>
+                <tr>
+                    <td><%= u.id %></td>
+                    <td><%= u.identifiant %></td>
+                    <td><%= u.role %></td>
+                </tr>
+            <% }) %>
+        </table>
+    </main>
+
+</body>
+</html>

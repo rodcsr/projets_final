@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Publier une annonce</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+    <%- include('partials/menu') %>
+
+    <main>
+        <h2>Publier une annonce</h2>
+
+        <!-- Formulaire de publication -->
+        <form action="/publier" method="POST">
+
+            <label for="titre">Titre :</label><br>
+            <input type="text" id="titre" name="titre" required><br>
+
+            <label for="description">Description :</label><br>
+            <textarea id="description" name="description" required></textarea><br>
+
+            <label for="prix">Prix (€) :</label><br>
+            <input type="number" id="prix" name="prix" min="0" step="0.01" required><br>
+
+            <button type="submit">Publier</button>
+
+        </form>
+    </main>
+
+</body>
+</html>
